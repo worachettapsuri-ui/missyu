@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>คิดถึงนะ... 💌</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Mali และ Prompt -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Mali:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        body {
+            font-family: 'Prompt', sans-serif;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .font-cute {
+            font-family: 'Mali', cursive;
+        }
+        .no-select {
+            user-select: none;
+        }
+
+        /* พื้นหลังไล่เฉดสีท้องฟ้ายามเย็นพาสเทลละมุน */
+        .bg-romantic-sky {
+            background: linear-gradient(135deg, #fdf2f8 0%, #fce7f3 25%, #f3e8ff 60%, #e0e7ff 100%);
+            background-size: 400% 400%;
+            animation: gradientFlow 15s ease infinite;
+        }
+
+        @keyframes gradientFlow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-12px) rotate(2deg); }
+        }
+        .animate-float {
+            animation: floatSlow 4s ease-in-out infinite;
+        }
+
+        @keyframes heartbeat {
+            0%, 100% { transform: scale(1); }
+            25% { transform: scale(1.12); }
+            45% { transform: scale(0.98); }
+            65% { transform: scale(1.08); }
+        }
+        .animate-heartbeat {
+            animation: heartbeat 2s infinite;
+        }
+
+        /* แอนิเมชันซองจดหมายเปิด */
+        .envelope-flap {
+            transform-origin: top;
+            transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1), z-index 0.3s;
+        }
+        .envelope-open .envelope-flap {
+            transform: rotateX(180deg);
+            z-index: 0;
+        }
+        .envelope-letter {
+            transition: transform 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) 0.3s;
+        }
+        .envelope-open .envelope-letter {
+            transform: translateY(-75px);
+        }
+
+        /* เอฟเฟกต์กระจกฝ้า Glassmorphism */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.78);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.9);
+            box-shadow: 0 20px 40px -15px rgba(219, 39, 119, 0.12), 0 0 20px rgba(255, 255, 255, 0.5) inset;
+        }
+
+        @keyframes cardPop {
+            0% { opacity: 0; transform: scale(0.92) translateY(10px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .card-pop-in {
+            animation: cardPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        ::-webkit-scrollbar {
+            width: 4px;
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(236, 72, 153, 0.2);
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="bg-romantic-sky min-h-screen text-slate-700 relative flex flex-col items-center justify-center p-4">
+
+    <!-- Canvas สำหรับดาวระยิบระยับ ดาวตก และพลุหัวใจ -->
+    <canvas id="particleCanvas" class="fixed inset-0 pointer-events-none z-10"></canvas>
+
+    <!-- ========================================== -->
+    <!-- แถบเครื่องมือด้านบน (หน้าบ้าน) -->
+    <!-- ========================================== -->
+    <header id="frontHeader" class="fixed top-0 left-0 right-0 z-30 flex justify-between items-center p-4 max-w-lg mx-auto">
+        <!-- ปุ่มเปิด/ปิดเสียงดนตรีกล่องดนตรี -->
+        <button id="musicToggleBtn" onclick="toggleMusic()" class="glass-card px-3.5 py-2 rounded-full flex items-center gap-2 text-xs font-medium text-pink-600 hover:bg-white/90 active:scale-95 transition-all shadow-sm no-select">
+            <span class="relative flex h-2.5 w-2.5">
+                <span id="musicPing" class="hidden animate-ping absolute inline-flex h-full w-full rounded-full bg-pink-400 opacity-75"></span>
+                <span id="musicDot" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-slate-300"></span>
+            </span>
+            <i data-lucide="music" class="w-3.5 h-3.5"></i>
+            <span id="musicLabel">เปิดเพลงคลอ</span>
+        </button>
+
+        <!-- ปุ่มลับเข้าสู่หลังบ้าน (Admin Dashboard) -->
+        <button onclick="openAdminGate()" class="glass-card p-2.5 rounded-full text-slate-400 hover:text-pink-600 hover:bg-white/90 active:scale-95 transition-all shadow-sm no-select" title="สำหรับผู้สร้างการ์ด">
+            <i data-lucide="lock" class="w-4 h-4"></i>
+        </button>
+    </header>
+
+    <!-- ========================================== -->
+    <!-- หน้าจอที่ 1: ซองจดหมายปริศนา (Envelope Intro) -->
+    <!-- ========================================== -->
+    <main id="envelopeScreen" class="z-20 w-full max-w-md flex flex-col items-center justify-center text-center transition-all duration-700 no-select">
+        <div class="mb-6 animate-float">
+            <span class="inline-block px-4 py-1.5 rounded-full bg-white/75 text-pink-600 text-xs font-medium tracking-wide shadow-sm mb-3 border border-pink-100">
+                ✨ มีข้อความพิเศษส่งถึงคุณ ✨
+            </span>
+            <h1 class="font-cute text-2xl sm:text-3xl font-bold text-slate-800">
+                ถึง... <span id="introRecipient" class="text-pink-600">อุ๋งอิ๋ง</span> 🌷
+            </h1>
+        </div>
+
+        <!-- ตัวซองจดหมาย Interactive -->
+        <div id="envelopeBox" onclick="openEnvelope()" class="relative w-72 h-48 sm:w-80 sm:h-52 cursor-pointer group my-4">
+            <div class="absolute -bottom-4 left-1/2 -translate-x-1/2 w-64 h-6 bg-pink-900/10 rounded-full blur-md group-hover:scale-110 transition-transform"></div>
+            <div class="absolute inset-0 bg-gradient-to-b from-pink-200 to-pink-300 rounded-2xl shadow-lg border border-white/60"></div>
+
+            <!-- กระดาษจดหมายด้านใน -->
+            <div class="envelope-letter absolute left-4 right-4 top-3 bottom-3 bg-white rounded-xl shadow-md p-4 flex flex-col items-center justify-center border border-pink-50 z-10">
+                <p class="font-cute text-pink-500 font-semibold text-base">คิดถึงนะรู้ไหม...</p>
+                <p class="text-[11px] text-slate-400 mt-1">กำลังเปิดอ่านความในใจ 💌</p>
+            </div>
+
+            <!-- ฝาซองด้านหน้า -->
+            <div class="absolute inset-0 z-20 pointer-events-none overflow-hidden rounded-2xl">
+                <div class="absolute inset-0 bg-pink-100/95" style="clip-path: polygon(0 0, 52% 52%, 0 100%);"></div>
+                <div class="absolute inset-0 bg-pink-100/95" style="clip-path: polygon(100% 0, 48% 52%, 100% 100%);"></div>
+                <div class="absolute inset-0 bg-gradient-to-t from-pink-200 via-pink-100 to-white" style="clip-path: polygon(0 100%, 50% 46%, 100% 100%);"></div>
+            </div>
+
+            <!-- ฝาซองด้านบน -->
+            <div class="envelope-flap absolute inset-0 z-30 pointer-events-none rounded-t-2xl overflow-hidden">
+                <div class="w-full h-full bg-gradient-to-b from-pink-300 to-pink-200 shadow-sm" style="clip-path: polygon(0 0, 100% 0, 50% 56%);"></div>
+            </div>
+
+            <!-- ตราประทับหัวใจตรงกลางซอง -->
+            <div id="waxSeal" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-40 w-14 h-14 rounded-full bg-gradient-to-tr from-rose-500 to-pink-400 shadow-lg border-2 border-white/80 flex items-center justify-center animate-heartbeat group-hover:scale-110 transition-transform">
+                <i data-lucide="heart" class="w-6 h-6 text-white fill-white"></i>
+            </div>
+        </div>
+
+        <button onclick="openEnvelope()" class="mt-8 px-7 py-3.5 rounded-full bg-gradient-to-r from-pink-500 to-rose-400 text-white font-medium text-sm shadow-lg shadow-pink-500/30 hover:shadow-pink-500/50 active:scale-95 transition-all flex items-center gap-2">
+            <span>แตะเพื่อเปิดข้อความ</span>
+            <i data-lucide="mail-open" class="w-4 h-4"></i>
+        </button>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- หน้าจอที่ 2: เนื้อหาบอกคิดถึง & ลูกเล่น Interactive -->
+    <!-- ========================================== -->
+    <main id="mainContentScreen" class="hidden z-20 w-full max-w-md flex-col gap-4 pt-14 pb-8 opacity-0 transition-opacity duration-700">
+        
+        <!-- การ์ดที่ 1: ข้อความหลัก & ปุ่มกดส่งความคิดถึง -->
+        <section class="glass-card rounded-3xl p-6 text-center relative overflow-hidden no-select">
+            <div class="absolute -top-6 -right-6 w-24 h-24 bg-pink-300/20 rounded-full blur-xl"></div>
+            <div class="absolute -bottom-6 -left-6 w-24 h-24 bg-purple-300/20 rounded-full blur-xl"></div>
+
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-pink-100/80 text-pink-600 text-xs font-medium mb-3">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                <span>ส่งถึง <strong id="displayRecipient">อุ๋งอิ๋ง</strong></span>
+            </div>
+
+            <h2 class="font-cute text-2xl sm:text-3xl font-bold text-slate-800 leading-snug mb-3">
+                "คิดถึงนะ..." 🌙✨
+            </h2>
+
+            <p id="displayMainMessage" class="text-sm sm:text-base text-slate-600 leading-relaxed mb-6 px-1">
+                คิดถึงน้องมาาาากกกเลยนะรู้ไหม(ถึงเราจะพึ่งคุยกันเมื่อวานก็เถอะ😄😄) ไม่รู้น้องจะคิดถึงพี่บ้างหรือเปล่า แต่น้องคงคิดถึงพี่แหละใช่ไหม ต้องคิดถึงอยู่แล้วสิ55555 พี่รอจะเจอน้องทุกๆๆวันเลยย แต่หวังว่าเราจะได้เจอกันนะรอบนี้ แล้วก็หลังเจอกันเราคงมีไรเปลี่ยนไปเนอะๆๆๆๆๆ😁😁😁 พอพี่ได้พูดไรแบบนี้แล้วขอต่ออีกหน่อยละกัน บางครั้งที่น้องพูดน้อยพี่ก็แอบคิดนะน้องเบื่อพี่หรือเปล่า หรือว่าน้องรำคาญพี่เปล่าเลยไม่ค่อยพูดเท่าไหร่ แต่คงไม่ใช่หรอกใช่ไหม🥹🥹🥹 พี่เชื่อว่าไม่55555 แล้วความสัมพันธ์เราคงจะดีขึ้นไปเรื่อยๆน้าา😁😁😁😁😁
+            </p>
+
+            <!-- กล่องแสดงสถานะความคิดถึง -->
+            <div class="bg-white/65 rounded-2xl p-4 mb-5 border border-pink-100/80">
+                <div class="text-xs text-slate-400 mb-1">ระดับความคิดถึงตอนนี้</div>
+                <div class="font-cute text-xl sm:text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-pink-600 to-purple-600">
+                    คิดถึงไปแล้ว <span id="missCounter">0</span> ครั้ง!
+                </div>
+                <p id="dynamicSweetQuote" class="font-cute text-xs sm:text-sm text-pink-500 mt-1.5 min-h-[20px] transition-all">
+                    ลองกดปุ่มข้างล่างส่งความคิดถึงให้กันหน่อยสิ 💗
+                </p>
+            </div>
+
+            <!-- ปุ่มกดส่งความคิดถึงรัวๆ -->
+            <button id="sendMissBtn" onclick="handleSendMiss(event)" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-pink-500 via-rose-500 to-purple-500 text-white font-cute font-semibold text-base sm:text-lg shadow-lg shadow-pink-500/30 hover:shadow-pink-500/45 active:scale-95 transition-all flex items-center justify-center gap-2.5 relative overflow-hidden group">
+                <i data-lucide="heart" class="w-5 h-5 fill-white group-hover:scale-125 transition-transform"></i>
+                <span>กดส่งความคิดถึง</span>
+            </button>
+            <p class="text-[11px] text-slate-400 mt-2">กดย้ำๆ ได้เลยนะ ทุกครั้งที่กดจะถูกส่งไปถึงคนสร้างการ์ดนี้ ✨</p>
+        </section>
+
+        <!-- การ์ดที่ 2: การ์ดความในใจ / เหตุผลที่คิดถึง 8 ใบ -->
+        <section class="glass-card rounded-3xl p-5 relative no-select">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold text-purple-600 flex items-center gap-1.5">
+                    <i data-lucide="message-circle-heart" class="w-4 h-4"></i>
+                    ความในใจที่อยากบอก (<span id="reasonIndexText">1/8</span>)
+                </span>
+                <button onclick="nextReasonCard()" class="text-xs bg-white/85 hover:bg-white text-pink-600 px-3 py-1.5 rounded-full font-medium shadow-sm active:scale-95 transition-all flex items-center gap-1 border border-pink-100">
+                    <i data-lucide="shuffle" class="w-3 h-3"></i>
+                    <span>เปิดใบถัดไป</span>
+                </button>
+            </div>
+
+            <div id="reasonCardBox" onclick="nextReasonCard()" class="cursor-pointer bg-gradient-to-br from-white/95 to-pink-50/90 rounded-2xl p-5 border border-white shadow-inner min-h-[110px] flex flex-col justify-center items-center text-center transition-all hover:border-pink-200">
+                <span id="reasonEmoji" class="text-2xl mb-2">☁️</span>
+                <p id="reasonText" class="font-cute text-sm sm:text-base text-slate-700 font-medium leading-relaxed">
+                    "เวลาเห็นอะไรน่ารักๆ หรือของอร่อยทีไร ก็นึกถึงหน้าเธอเป็นคนแรกทุกทีเลย"
+                </p>
+            </div>
+        </section>
+
+        <!-- การ์ดที่ 3: ช่องส่งข้อความตอบกลับสั้นๆ หาเรา -->
+        <section class="glass-card rounded-3xl p-5 relative">
+            <div class="flex items-center gap-1.5 text-xs font-semibold text-pink-600 mb-2.5">
+                <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                <span>ฝากข้อความสั้นๆ ตอบกลับหาคนส่ง 💌</span>
+            </div>
+            
+            <div class="flex gap-2">
+                <input id="replyInput" type="text" maxlength="150" placeholder="เช่น คิดถึงเหมือนกันนะ, ฝันดีนะ..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-white/80 border border-pink-200/80 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:border-pink-400">
+                <button id="sendReplyBtn" onclick="submitReplyMessage()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-pink-500 to-rose-400 text-white text-sm font-medium shadow-sm hover:opacity-95 active:scale-95 transition-all flex items-center gap-1.5 shrink-0">
+                    <span>ส่ง</span>
+                    <i data-lucide="heart-handshake" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <!-- ปุ่มข้อความด่วน (Quick Replies) -->
+            <div class="flex flex-wrap gap-1.5 mt-2.5">
+                <button onclick="fillQuickReply('คิดถึงเหมือนกันนะ 💗')" class="text-[11px] bg-white/70 hover:bg-white text-slate-600 px-2.5 py-1 rounded-full border border-pink-100 transition-all">คิดถึงเหมือนกันนะ 💗</button>
+                <button onclick="fillQuickReply('น่ารักจังเลย ขอบคุณนะ 🥰')" class="text-[11px] bg-white/70 hover:bg-white text-slate-600 px-2.5 py-1 rounded-full border border-pink-100 transition-all">น่ารักจังเลย 🥰</button>
+                <button onclick="fillQuickReply('ดูแลตัวเองด้วยนะ 🌷')" class="text-[11px] bg-white/70 hover:bg-white text-slate-600 px-2.5 py-1 rounded-full border border-pink-100 transition-all">ดูแลตัวเองด้วยนะ 🌷</button>
+            </div>
+        </section>
+
+        <!-- ท้ายการ์ด -->
+        <footer class="text-center mt-1 flex flex-col items-center gap-1.5 no-select">
+            <p class="font-cute text-sm text-slate-600">
+                ส่งด้วยความคิดถึงจาก <span id="displaySender" class="font-semibold text-pink-600">คนหล่อที่แอบยิ้มเวลาคุยกับน้องคนสวย</span> 💌
+            </p>
+            <button onclick="resetToEnvelope()" class="text-xs text-slate-400 hover:text-pink-600 underline underline-offset-4">
+                ดูซองจดหมายอีกครั้ง
+            </button>
+        </footer>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- หน้าจอที่ 3: ระบบหลังบ้าน (Admin Dashboard) -->
+    <!-- ========================================== -->
+    <main id="adminDashboardScreen" class="hidden z-30 w-full max-w-lg flex-col gap-4 py-6">
+        <!-- Header หลังบ้าน -->
+        <div class="glass-card rounded-3xl p-5 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-pink-500 to-purple-500 text-white flex items-center justify-center shadow-md">
+                    <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h1 class="font-cute text-lg font-bold text-slate-800 flex items-center gap-2">
+                        หลังบ้านบอกคิดถึง
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-sans font-medium bg-emerald-100 text-emerald-700">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                            เรียลไทม์
+                        </span>
+                    </h1>
+                    <p class="text-xs text-slate-400">แอบดูความเคลื่อนไหวของคนพิเศษ</p>
+                </div>
+            </div>
+            <button onclick="exitAdminDashboard()" class="px-3.5 py-2 rounded-xl bg-white/80 hover:bg-white text-slate-600 text-xs font-medium border border-slate-200/80 shadow-sm active:scale-95 transition-all flex items-center gap-1.5">
+                <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                <span>กลับหน้าการ์ด</span>
+            </button>
+        </div>
+
+        <!-- แถบเลือกเมนูย่อยในหลังบ้าน -->
+        <div class="grid grid-cols-2 gap-2 bg-white/50 p-1.5 rounded-2xl backdrop-blur-md border border-white/80">
+            <button id="tabStatsBtn" onclick="switchAdminTab('stats')" class="py-2.5 px-4 rounded-xl bg-white text-pink-600 font-medium text-xs sm:text-sm shadow-sm transition-all flex items-center justify-center gap-1.5">
+                <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+                <span>สถิติ & ข้อความตอบกลับ</span>
+            </button>
+            <button id="tabSettingsBtn" onclick="switchAdminTab('settings')" class="py-2.5 px-4 rounded-xl text-slate-500 hover:text-slate-700 font-medium text-xs sm:text-sm transition-all flex items-center justify-center gap-1.5">
+                <i data-lucide="settings" class="w-4 h-4"></i>
+                <span>ตั้งค่าการ์ด & รหัสผ่าน</span>
+            </button>
+        </div>
+
+        <!-- แท็บที่ 1: สถิติเรียลไทม์ & กล่องข้อความตอบกลับ -->
+        <div id="adminStatsSection" class="flex flex-col gap-4">
+            <!-- กริดการ์ดสถิติ 4 ช่อง -->
+            <div class="grid grid-cols-2 gap-3">
+                <!-- ยอดกดปุ่มคิดถึง -->
+                <div class="glass-card rounded-2xl p-4 relative overflow-hidden">
+                    <div class="flex items-center justify-between text-pink-500 mb-1">
+                        <span class="text-xs font-medium text-slate-500">กดปุ่ม "คิดถึง"</span>
+                        <i data-lucide="heart" class="w-4 h-4 fill-pink-500"></i>
+                    </div>
+                    <div class="font-cute text-2xl sm:text-3xl font-bold text-slate-800" id="statMissClicks">0</div>
+                    <div class="text-[11px] text-pink-500 mt-0.5">ครั้งทั้งหมด</div>
+                </div>
+
+                <!-- ยอดเปิดอ่านซองจดหมาย -->
+                <div class="glass-card rounded-2xl p-4 relative overflow-hidden">
+                    <div class="flex items-center justify-between text-purple-500 mb-1">
+                        <span class="text-xs font-medium text-slate-500">เปิดอ่านซองจดหมาย</span>
+                        <i data-lucide="mail-open" class="w-4 h-4"></i>
+                    </div>
+                    <div class="font-cute text-2xl sm:text-3xl font-bold text-slate-800" id="statEnvelopeOpens">0</div>
+                    <div class="text-[11px] text-purple-500 mt-0.5">ครั้งที่เปิดอ่าน</div>
+                </div>
+
+                <!-- ยอดเปิดการ์ดความในใจ -->
+                <div class="glass-card rounded-2xl p-4 relative overflow-hidden">
+                    <div class="flex items-center justify-between text-amber-500 mb-1">
+                        <span class="text-xs font-medium text-slate-500">เปิดการ์ดความในใจ</span>
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                    </div>
+                    <div class="font-cute text-2xl sm:text-3xl font-bold text-slate-800" id="statCardReads">0</div>
+                    <div class="text-[11px] text-amber-600 mt-0.5">ใบที่ถูกเปิดดู</div>
+                </div>
+
+                <!-- เวลาล่าสุดที่เข้ามาเล่น -->
+                <div class="glass-card rounded-2xl p-4 relative overflow-hidden">
+                    <div class="flex items-center justify-between text-emerald-500 mb-1">
+                        <span class="text-xs font-medium text-slate-500">ความเคลื่อนไหวล่าสุด</span>
+                        <i data-lucide="clock" class="w-4 h-4"></i>
+                    </div>
+                    <div class="font-cute text-sm sm:text-base font-bold text-slate-800 mt-1 leading-tight" id="statLastActive">ยังไม่มีข้อมูล</div>
+                    <div class="text-[11px] text-emerald-600 mt-1" id="statLastAction">รอคนพิเศษเปิดอ่าน...</div>
+                </div>
+            </div>
+
+            <!-- กล่องข้อความตอบกลับจากคนพิเศษ -->
+            <div class="glass-card rounded-3xl p-5">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="font-cute text-base font-bold text-slate-800 flex items-center gap-2">
+                        <i data-lucide="inbox" class="w-4 h-4 text-pink-500"></i>
+                        ข้อความที่เขาส่งกลับมา (<span id="replyCountBadge">0</span>)
+                    </h2>
+                    <button onclick="copyFrontLink()" class="text-xs bg-pink-50 hover:bg-pink-100 text-pink-600 px-3 py-1.5 rounded-full font-medium transition-all flex items-center gap-1">
+                        <i data-lucide="link" class="w-3 h-3"></i>
+                        <span>คัดลอกลิงก์หน้าเว็บ</span>
+                    </button>
+                </div>
+
+                <div id="repliesListContainer" class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+                    <div class="text-center py-8 text-xs text-slate-400">
+                        ยังไม่มีข้อความตอบกลับ ลองส่งลิงก์หน้าเว็บให้เขาดูสิ 💌
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- แท็บที่ 2: ตั้งค่าข้อความในการ์ด & รหัสผ่านหลังบ้าน -->
+        <div id="adminSettingsSection" class="hidden flex-col gap-4">
+            <div class="glass-card rounded-3xl p-5 space-y-4">
+                <h2 class="font-cute text-base font-bold text-slate-800 flex items-center gap-2">
+                    <i data-lucide="pen-tool" class="w-4 h-4 text-pink-500"></i>
+                    แก้ไขข้อความในการ์ด (อัปเดตทันทีไม่ต้องเปลี่ยนลิงก์)
+                </h2>
+
+                <div class="space-y-3 text-sm">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-500 mb-1">ชื่อคนรับ</label>
+                        <input id="adminInputRecipient" type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-white/80 border border-pink-200 focus:outline-none focus:border-pink-400 text-slate-700">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-slate-500 mb-1">ข้อความหลักในจดหมาย</label>
+                        <textarea id="adminInputMessage" rows="3" class="w-full px-3.5 py-2.5 rounded-xl bg-white/80 border border-pink-200 focus:outline-none focus:border-pink-400 text-slate-700 resize-none"></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-slate-500 mb-1">ลงชื่อคนส่ง</label>
+                        <input id="adminInputSender" type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-white/80 border border-pink-200 focus:outline-none focus:border-pink-400 text-slate-700">
+                    </div>
+
+                    <div class="pt-2 border-t border-pink-100">
+                        <label class="block text-xs font-medium text-slate-500 mb-1">รหัสผ่านเข้าหลังบ้าน</label>
+                        <input id="adminInputPin" type="text" maxlength="20" placeholder="ตั้งรหัสผ่านใหม่" class="w-full px-3.5 py-2.5 rounded-xl bg-white/80 border border-purple-200 focus:outline-none focus:border-purple-400 text-slate-700">
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-2.5 pt-2">
+                    <button id="saveAdminSettingsBtn" onclick="saveAdminSettings()" class="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-pink-500 to-rose-400 text-white font-medium text-sm shadow-md hover:opacity-95 active:scale-95 transition-all flex items-center justify-center gap-1.5">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                        <span id="saveAdminSettingsText">บันทึกการตั้งค่า</span>
+                    </button>
+                    <button onclick="copyFrontLink()" class="flex-1 py-3 px-4 rounded-xl bg-purple-50 text-purple-600 border border-purple-200 font-medium text-sm hover:bg-purple-100 active:scale-95 transition-all flex items-center justify-center gap-1.5">
+                        <i data-lucide="share-2" class="w-4 h-4"></i>
+                        <span>คัดลอกลิงก์พร้อมข้อความ</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- โซนรีเซ็ตสถิติ -->
+            <div class="glass-card rounded-2xl p-4 flex items-center justify-between">
+                <div>
+                    <div class="text-xs font-semibold text-slate-700">รีเซ็ตตัวเลขสถิติทั้งหมด</div>
+                    <div class="text-[11px] text-slate-400">ล้างยอดกดคิดถึงและยอดเปิดอ่านกลับเป็น 0</div>
+                </div>
+                <button id="resetStatsBtn" onclick="confirmResetStats()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-medium border border-rose-200 transition-all">
+                    รีเซ็ตสถิติ
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- Modal: ล็อกอินเข้าหลังบ้าน (Admin PIN Gate) -->
+    <!-- ========================================== -->
+    <div id="adminPinModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm transition-opacity">
+        <div class="bg-white/95 backdrop-blur-md w-full max-w-xs rounded-3xl p-6 shadow-2xl border border-pink-100 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-pink-100 text-pink-600 flex items-center justify-center mx-auto mb-3">
+                <i data-lucide="key-round" class="w-6 h-6"></i>
+            </div>
+            <h3 class="font-cute text-lg font-bold text-slate-800">เข้าสู่ระบบหลังบ้าน</h3>
+            <p class="text-xs text-slate-400 mt-1 mb-4">กรอกรหัสผ่านเพื่อดูสถิติและตั้งค่าการ์ด</p>
+
+            <input id="pinVerifyInput" type="password" placeholder="กรอกรหัสผ่าน" onkeydown="if(event.key==='Enter') verifyAdminPin()" class="w-full text-center tracking-wider text-base font-bold px-4 py-3 rounded-xl bg-pink-50/60 border border-pink-200 focus:outline-none focus:border-pink-400 text-slate-700 mb-3">
+            
+            <p id="pinErrorMsg" class="hidden text-xs text-rose-500 mb-3">รหัสผ่านไม่ถูกต้อง ลองใหม่อีกครั้งนะ</p>
+
+            <div class="flex gap-2">
+                <button onclick="closeAdminGate()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-600 text-xs font-medium hover:bg-slate-200 transition-all">
+                    ยกเลิก
+                </button>
+                <button onclick="verifyAdminPin()" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-pink-500 to-rose-400 text-white text-xs font-medium shadow-md hover:opacity-95 transition-all">
+                    เข้าสู่ระบบ
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- กล่องแจ้งเตือน Toast -->
+    <div id="toastNotification" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-4">
+        <div class="bg-slate-800/90 text-white text-xs sm:text-sm px-4 py-2.5 rounded-full shadow-lg backdrop-blur-md flex items-center gap-2">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-pink-400"></i>
+            <span id="toastText">ดำเนินการเรียบร้อยแล้ว!</span>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- Firebase & Application Logic -->
+    <!-- ========================================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, addDoc, onSnapshot, collection, increment, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // 1. ตั้งค่าเริ่มต้นของแอป
+        const LOCAL_STORAGE_KEY = 'miss_you_card_saved_state_v2';
+        const defaultConfigData = {
+            recipient: "อุ๋งอิ๋ง",
+            message: "คิดถึงน้องมาาาากกกเลยนะรู้ไหม(ถึงเราจะพึ่งคุยกันเมื่อวานก็เถอะ😄😄) ไม่รู้น้องจะคิดถึงพี่บ้างหรือเปล่า แต่น้องคงคิดถึงพี่แหละใช่ไหม ต้องคิดถึงอยู่แล้วสิ55555 พี่รอจะเจอน้องทุกๆๆวันเลยย แต่หวังว่าเราจะได้เจอกันนะรอบนี้ แล้วก็หลังเจอกันเราคงมีไรเปลี่ยนไปเนอะๆๆๆๆๆ😁😁😁 พอพี่ได้พูดไรแบบนี้แล้วขอต่ออีกหน่อยละกัน บางครั้งที่น้องพูดน้อยพี่ก็แอบคิดนะน้องเบื่อพี่หรือเปล่า หรือว่าน้องรำคาญพี่เปล่าเลยไม่ค่อยพูดเท่าไหร่ แต่คงไม่ใช่หรอกใช่ไหม🥹🥹🥹 พี่เชื่อว่าไม่55555 แล้วความสัมพันธ์เราคงจะดีขึ้นไปเรื่อยๆน้าา😁😁😁😁😁",
+            sender: "คนหล่อที่แอบยิ้มเวลาคุยกับน้องคนสวย",
+            adminPin: "zuluzambalu",
+            missClicks: 0,
+            envelopeOpens: 0,
+            cardReads: 0,
+            lastActiveText: "ยังไม่มีข้อมูล",
+            lastActionText: "รอคนพิเศษเปิดอ่าน..."
+        };
+
+        // โหลดค่าที่เคยบันทึกไว้ในเครื่อง (Fallback) และค่าจาก URL Parameters
+        function loadInitialState() {
+            let state = { ...defaultConfigData };
+            try {
+                const savedRaw = localStorage.getItem(LOCAL_STORAGE_KEY);
+                if (savedRaw) {
+                    const parsed = JSON.parse(savedRaw);
+                    state = { ...state, ...parsed };
+                }
+            } catch (e) {
+                console.warn("Local storage read skipped:", e);
+            }
+
+            // ตรวจสอบพารามิเตอร์จากลิงก์แชร์ (?to=...&msg=...&from=...)
+            const params = new URLSearchParams(window.location.search);
+            const urlTo = params.get('to');
+            const urlMsg = params.get('msg');
+            const urlFrom = params.get('from');
+
+            if (urlTo !== null && urlTo.trim() !== '') state.recipient = urlTo.trim();
+            if (urlMsg !== null && urlMsg.trim() !== '') state.message = urlMsg.trim();
+            if (urlFrom !== null && urlFrom.trim() !== '') state.sender = urlFrom.trim();
+
+            return state;
+        }
+
+        function persistToLocalFallback(stateObj) {
+            try {
+                localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify({
+                    recipient: stateObj.recipient,
+                    message: stateObj.message,
+                    sender: stateObj.sender,
+                    adminPin: stateObj.adminPin,
+                    missClicks: stateObj.missClicks || 0,
+                    envelopeOpens: stateObj.envelopeOpens || 0,
+                    cardReads: stateObj.cardReads || 0,
+                    lastActiveText: stateObj.lastActiveText,
+                    lastActionText: stateObj.lastActionText
+                }));
+            } catch (e) {
+                console.warn("Local storage write skipped:", e);
+            }
+        }
+
+        let currentState = loadInitialState();
+        let hasUrlOverride = (() => {
+            const p = new URLSearchParams(window.location.search);
+            return p.has('to') || p.has('msg') || p.has('from');
+        })();
+        let isEditingSettings = false;
+        let currentReasonIndex = 0;
+        let isEnvelopeOpened = false;
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let authReadyPromise = null;
+        let appId = typeof __app_id !== 'undefined' ? __app_id : 'miss-you-card-app';
+
+        // รายการเหตุผลที่คิดถึง 8 ใบ
+        const sweetReasons = [
+            { emoji: "☁️", text: "เวลาเห็นอะไรน่ารักๆ หรือของอร่อยทีไร ก็นึกถึงหน้าเธอเป็นคนแรกทุกทีเลย" },
+            { emoji: "🎧", text: "ฟังเพลงรักเพลงไหน ก็ดันเผลอเอาหน้าเธอไปใส่ในเนื้อเพลงทุกที" },
+            { emoji: "🌙", text: "ยิ่งดึกยิ่งคิดถึง ไม่รู้ป่านนี้คนทางนั้นจะนอนหรือยังนะ" },
+            { emoji: "🔋", text: "แค่ได้เห็นข้อความหรือรอยยิ้มของเธอ ก็เหมือนได้ชาร์จพลังเต็มร้อยแล้ว" },
+            { emoji: "✨", text: "ในวันที่โลกใจร้าย แค่มีเธออยู่ในความคิดก็รู้สึกปลอดภัยขึ้นเยอะเลย" },
+            { emoji: "🌷", text: "ไม่ได้อยากขออะไรมาก แค่อยากให้เธอใจดีกับตัวเองเยอะๆ และยิ้มบ่อยๆ นะ" },
+            { emoji: "💌", text: "ระยะทางหรือเวลาทำอะไรไม่ได้หรอก เพราะในหัวมีแต่คำว่าคิดถึงเธอเต็มไปหมด" },
+            { emoji: "🧸", text: "ถ้าส่งกอดผ่านหน้าจอนี้ไปได้ ป่านนี้เธอคงโดนกอดแน่นไปแล้ว!" }
+        ];
+
+        // ฟังก์ชันจัดรูปแบบวันเวลาภาษาไทย
+        function formatThaiDateTime(dateObj) {
+            if (!dateObj) return "เมื่อสักครู่";
+            try {
+                const d = dateObj.toDate ? dateObj.toDate() : new Date(dateObj);
+                return d.toLocaleString('th-TH', {
+                    day: 'numeric',
+                    month: 'short',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                }) + ' น.';
+            } catch (e) {
+                return "เมื่อสักครู่";
+            }
+        }
+
+        // 2. เชื่อมต่อ Firebase Auth & Firestore แบบเรียลไทม์
+        async function initFirebase() {
+            applyStateToUI();
+            try {
+                if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+                    console.warn("ไม่พบการตั้งค่า Firebase ทำงานในโหมดบันทึกในเครื่อง");
+                    return;
+                }
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                authReadyPromise = (async () => {
+                    try {
+                        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                            await signInWithCustomToken(auth, __initial_auth_token);
+                        } else {
+                            await signInAnonymously(auth);
+                        }
+                    } catch (authErr) {
+                        console.warn("Auth fallback to anonymous:", authErr);
+                        await signInAnonymously(auth);
+                    }
+                    currentUser = auth.currentUser;
+                    return currentUser;
+                })();
+
+                await authReadyPromise;
+
+                onAuthStateChanged(auth, (user) => {
+                    currentUser = user;
+                    if (user) {
+                        setupRealtimeListeners();
+                    }
+                });
+            } catch (error) {
+                console.error("Firebase Init Error:", error);
+                applyStateToUI();
+            }
+        }
+
+        // ตั้งค่า Listener รับข้อมูลเรียลไทม์จาก Firestore
+        function setupRealtimeListeners() {
+            if (!db || !currentUser) return;
+
+            const cardDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'miss_you_state', 'main_card');
+
+            onSnapshot(cardDocRef, async (docSnap) => {
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    const params = new URLSearchParams(window.location.search);
+
+                    const mergedState = { ...currentState, ...data };
+                    if (hasUrlOverride) {
+                        if (params.get('to')) mergedState.recipient = params.get('to');
+                        if (params.get('msg')) mergedState.message = params.get('msg');
+                        if (params.get('from')) mergedState.sender = params.get('from');
+                    }
+
+                    currentState = mergedState;
+                    persistToLocalFallback(currentState);
+                    applyStateToUI();
+                } else {
+                    try {
+                        await setDoc(cardDocRef, currentState, { merge: true });
+                    } catch (writeErr) {
+                        console.warn("Initial Firestore seed skipped:", writeErr);
+                    }
+                }
+            }, (error) => {
+                console.error("Error listening to main_card:", error);
+            });
+
+            const repliesColRef = collection(db, 'artifacts', appId, 'public', 'data', 'miss_you_replies');
+            onSnapshot(repliesColRef, (snapshot) => {
+                const replies = [];
+                snapshot.forEach((doc) => {
+                    replies.push({ id: doc.id, ...doc.data() });
+                });
+                replies.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+                renderRepliesList(replies);
+            }, (error) => {
+                console.error("Error listening to replies:", error);
+            });
+        }
+
+        // อัปเดตข้อมูลทั้งหมดลงหน้าจอทั้งหน้าบ้านและหลังบ้าน
+        function applyStateToUI(forceSyncInputs = false) {
+            document.getElementById('introRecipient').textContent = currentState.recipient;
+            document.getElementById('displayRecipient').textContent = currentState.recipient;
+            document.getElementById('displayMainMessage').textContent = currentState.message;
+            document.getElementById('displaySender').textContent = currentState.sender;
+            document.getElementById('missCounter').textContent = (currentState.missClicks || 0).toLocaleString();
+            document.getElementById('dynamicSweetQuote').textContent = getMilestoneQuote(currentState.missClicks || 0);
+
+            document.getElementById('statMissClicks').textContent = (currentState.missClicks || 0).toLocaleString();
+            document.getElementById('statEnvelopeOpens').textContent = (currentState.envelopeOpens || 0).toLocaleString();
+            document.getElementById('statCardReads').textContent = (currentState.cardReads || 0).toLocaleString();
+            document.getElementById('statLastActive').textContent = currentState.lastActiveText || "ยังไม่มีข้อมูล";
+            document.getElementById('statLastAction').textContent = currentState.lastActionText || "รอคนพิเศษเปิดอ่าน...";
+
+            const activeId = document.activeElement ? document.activeElement.id : '';
+            const isTypingInSettings = ['adminInputRecipient', 'adminInputMessage', 'adminInputSender', 'adminInputPin'].includes(activeId);
+
+            if (forceSyncInputs || (!isTypingInSettings && !isEditingSettings)) {
+                document.getElementById('adminInputRecipient').value = currentState.recipient;
+                document.getElementById('adminInputMessage').value = currentState.message;
+                document.getElementById('adminInputSender').value = currentState.sender;
+                document.getElementById('adminInputPin').value = currentState.adminPin || "zuluzambalu";
+            }
+        }
+
+        function renderRepliesList(replies) {
+            const container = document.getElementById('repliesListContainer');
+            document.getElementById('replyCountBadge').textContent = replies.length;
+
+            if (replies.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 text-xs text-slate-400">
+                        ยังไม่มีข้อความตอบกลับ ลองส่งลิงก์หน้าเว็บให้เขาดูสิ 💌
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = replies.map(item => `
+                <div class="bg-white/85 rounded-2xl p-3.5 border border-pink-100/80 shadow-sm flex flex-col gap-1">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-medium text-pink-600 flex items-center gap-1">
+                            <i data-lucide="message-heart" class="w-3 h-3"></i>
+                            ข้อความจาก ${escapeHTML(currentState.recipient)}
+                        </span>
+                        <span class="text-[10px] text-slate-400">${escapeHTML(item.timeLabel || '')}</span>
+                    </div>
+                    <p class="font-cute text-sm text-slate-700 font-medium break-words">
+                        "${escapeHTML(item.text)}"
+                    </p>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function escapeHTML(str) {
+            return String(str || '').replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[m]);
+        }
+
+        async function recordInteraction(updates) {
+            const nowText = formatThaiDateTime(new Date());
+
+            if (updates.missClicks) currentState.missClicks = (currentState.missClicks || 0) + 1;
+            if (updates.envelopeOpens) currentState.envelopeOpens = (currentState.envelopeOpens || 0) + 1;
+            if (updates.cardReads) currentState.cardReads = (currentState.cardReads || 0) + 1;
+            currentState.lastActiveText = nowText;
+            if (updates.lastActionText) currentState.lastActionText = updates.lastActionText;
+
+            persistToLocalFallback(currentState);
+            applyStateToUI();
+
+            if (!db) return;
+            try {
+                if (authReadyPromise) await authReadyPromise;
+                if (!currentUser) return;
+
+                const cardDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'miss_you_state', 'main_card');
+                const firestoreUpdates = { lastActiveText: nowText };
+                if (updates.missClicks) firestoreUpdates.missClicks = increment(1);
+                if (updates.envelopeOpens) firestoreUpdates.envelopeOpens = increment(1);
+                if (updates.cardReads) firestoreUpdates.cardReads = increment(1);
+                if (updates.lastActionText) firestoreUpdates.lastActionText = updates.lastActionText;
+
+                await setDoc(cardDocRef, firestoreUpdates, { merge: true });
+            } catch (e) {
+                console.error("Failed to record interaction:", e);
+            }
+        }
+
+        // ==========================================
+        // 3. ฟังก์ชันการทำงานหน้าบ้าน
+        // ==========================================
+        function getMilestoneQuote(count) {
+            if (count === 0) return "ลองกดปุ่มข้างล่างส่งความคิดถึงให้กันหน่อยสิ 💗";
+            if (count === 1) return "เริ่มต้นส่งความคิดถึงก้อนแรกให้เธอแล้วนะ 💗";
+            if (count < 5) return "ส่งไปอีกนิด ให้รู้ว่าคิดถึงจริงๆ นะ 🌸";
+            if (count < 15) return "ความคิดถึงกำลังเดินทางข้ามท้องฟ้าไปหาเธอแล้ว ✨";
+            if (count < 30) return "โอ้โห! หัวใจลอยเต็มหน้าจอไปหมดแล้วนะ 💕";
+            if (count < 50) return "คิดถึงขนาดนี้ เก็บไปฝันถึงแน่นอนเลยคืนนี้ 🌙";
+            if (count < 100) return "ทะลุปรอทแล้ว! คนทางนั้นต้องจามบ้างแล้วแหละ 🥰";
+            return "คิดถึงระดับจักรวาล! ไม่มีอะไรมาหยุดความคิดถึงนี้ได้แล้ว 💖🚀";
+        }
+
+        window.openEnvelope = function () {
+            if (isEnvelopeOpened) return;
+            isEnvelopeOpened = true;
+
+            if (!isMusicPlaying) startMusicBox();
+
+            const envelopeBox = document.getElementById('envelopeBox');
+            const waxSeal = document.getElementById('waxSeal');
+            envelopeBox.classList.add('envelope-open');
+            waxSeal.style.opacity = '0';
+
+            const rect = envelopeBox.getBoundingClientRect();
+            spawnBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 25);
+
+            recordInteraction({
+                envelopeOpens: 1,
+                lastActionText: "เพิ่งเปิดอ่านซองจดหมาย 💌"
+            });
+
+            setTimeout(() => {
+                const intro = document.getElementById('envelopeScreen');
+                const main = document.getElementById('mainContentScreen');
+                intro.style.opacity = '0';
+                intro.style.transform = 'scale(0.95)';
+                
+                setTimeout(() => {
+                    intro.classList.add('hidden');
+                    main.classList.remove('hidden');
+                    main.classList.add('flex');
+                    requestAnimationFrame(() => {
+                        main.style.opacity = '1';
+                    });
+                }, 500);
+            }, 950);
+        };
+
+        window.resetToEnvelope = function () {
+            isEnvelopeOpened = false;
+            const intro = document.getElementById('envelopeScreen');
+            const main = document.getElementById('mainContentScreen');
+            const envelopeBox = document.getElementById('envelopeBox');
+            const waxSeal = document.getElementById('waxSeal');
+
+            main.style.opacity = '0';
+            setTimeout(() => {
+                main.classList.add('hidden');
+                main.classList.remove('flex');
+                envelopeBox.classList.remove('envelope-open');
+                waxSeal.style.opacity = '1';
+                intro.classList.remove('hidden');
+                requestAnimationFrame(() => {
+                    intro.style.opacity = '1';
+                    intro.style.transform = 'scale(1)';
+                });
+            }, 400);
+        };
+
+        window.handleSendMiss = function (event) {
+            playChimeNote();
+            const btn = document.getElementById('sendMissBtn');
+            const rect = btn.getBoundingClientRect();
+            const x = event.clientX || (rect.left + rect.width / 2);
+            const y = event.clientY || rect.top;
+            spawnBurst(x, y, 12);
+
+            recordInteraction({
+                missClicks: 1,
+                lastActionText: `กดส่งความคิดถึง (รวม ${(currentState.missClicks || 0) + 1} ครั้ง) 💗`
+            });
+        };
+
+        window.nextReasonCard = function () {
+            currentReasonIndex = (currentReasonIndex + 1) % sweetReasons.length;
+            const item = sweetReasons[currentReasonIndex];
+            
+            const box = document.getElementById('reasonCardBox');
+            box.classList.remove('card-pop-in');
+            void box.offsetWidth;
+            box.classList.add('card-pop-in');
+
+            document.getElementById('reasonEmoji').textContent = item.emoji;
+            document.getElementById('reasonText').textContent = `"${item.text}"`;
+            document.getElementById('reasonIndexText').textContent = `${currentReasonIndex + 1}/${sweetReasons.length}`;
+            
+            playChimeNote(587.33);
+
+            recordInteraction({
+                cardReads: 1,
+                lastActionText: `เปิดอ่านการ์ดใบที่ ${currentReasonIndex + 1} ✨`
+            });
+        };
+
+        window.fillQuickReply = function (text) {
+            document.getElementById('replyInput').value = text;
+        };
+
+        window.submitReplyMessage = async function () {
+            const input = document.getElementById('replyInput');
+            const text = input.value.trim();
+            if (!text) {
+                showToast("พิมพ์ข้อความสั้นๆ ก่อนกดส่งนะ 🌷");
+                return;
+            }
+
+            input.value = "";
+            playChimeNote(880);
+            spawnBurst(window.innerWidth / 2, window.innerHeight * 0.7, 18);
+            showToast("ส่งข้อความตอบกลับเรียบร้อยแล้ว 💌");
+
+            const now = new Date();
+            const timeLabel = formatThaiDateTime(now);
+
+            if (!db || !currentUser) return;
+            try {
+                const repliesColRef = collection(db, 'artifacts', appId, 'public', 'data', 'miss_you_replies');
+                await addDoc(repliesColRef, {
+                    text: text,
+                    timeLabel: timeLabel,
+                    createdAtMs: now.getTime()
+                });
+
+                await recordInteraction({
+                    lastActionText: "ส่งข้อความตอบกลับมาหาคุณ! 💌"
+                });
+            } catch (e) {
+                console.error("Failed to send reply:", e);
+            }
+        };
+
+        // ==========================================
+        // 4. ฟังก์ชันระบบหลังบ้าน (Admin Dashboard)
+        // ==========================================
+        window.openAdminGate = function () {
+            document.getElementById('pinVerifyInput').value = "";
+            document.getElementById('pinErrorMsg').classList.add('hidden');
+            const modal = document.getElementById('adminPinModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => document.getElementById('pinVerifyInput').focus(), 100);
+        };
+
+        window.closeAdminGate = function () {
+            const modal = document.getElementById('adminPinModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.verifyAdminPin = function () {
+            const entered = document.getElementById('pinVerifyInput').value.trim();
+            const correctPin = currentState.adminPin || "zuluzambalu";
+            if (entered === correctPin) {
+                closeAdminGate();
+                enterAdminDashboard();
+            } else {
+                document.getElementById('pinErrorMsg').classList.remove('hidden');
+            }
+        };
+
+        function enterAdminDashboard() {
+            document.getElementById('frontHeader').classList.add('hidden');
+            document.getElementById('envelopeScreen').classList.add('hidden');
+            document.getElementById('mainContentScreen').classList.add('hidden');
+            document.getElementById('mainContentScreen').classList.remove('flex');
+
+            isEditingSettings = false;
+            applyStateToUI(true);
+
+            const adminScreen = document.getElementById('adminDashboardScreen');
+            adminScreen.classList.remove('hidden');
+            adminScreen.classList.add('flex');
+            lucide.createIcons();
+        }
+
+        window.exitAdminDashboard = function () {
+            const adminScreen = document.getElementById('adminDashboardScreen');
+            adminScreen.classList.add('hidden');
+            adminScreen.classList.remove('flex');
+
+            document.getElementById('frontHeader').classList.remove('hidden');
+            if (isEnvelopeOpened) {
+                const main = document.getElementById('mainContentScreen');
+                main.classList.remove('hidden');
+                main.classList.add('flex');
+                main.style.opacity = '1';
+            } else {
+                const intro = document.getElementById('envelopeScreen');
+                intro.classList.remove('hidden');
+                intro.style.opacity = '1';
+                intro.style.transform = 'scale(1)';
+            }
+        };
+
+        window.switchAdminTab = function (tab) {
+            const statsSec = document.getElementById('adminStatsSection');
+            const settingsSec = document.getElementById('adminSettingsSection');
+            const statsBtn = document.getElementById('tabStatsBtn');
+            const settingsBtn = document.getElementById('tabSettingsBtn');
+
+            if (tab === 'stats') {
+                isEditingSettings = false;
+                statsSec.classList.remove('hidden');
+                statsSec.classList.add('flex');
+                settingsSec.classList.add('hidden');
+                settingsSec.classList.remove('flex');
+
+                statsBtn.className = "py-2.5 px-4 rounded-xl bg-white text-pink-600 font-medium text-xs sm:text-sm shadow-sm transition-all flex items-center justify-center gap-1.5";
+                settingsBtn.className = "py-2.5 px-4 rounded-xl text-slate-500 hover:text-slate-700 font-medium text-xs sm:text-sm transition-all flex items-center justify-center gap-1.5";
+            } else {
+                isEditingSettings = true;
+                applyStateToUI(true);
+                settingsSec.classList.remove('hidden');
+                settingsSec.classList.add('flex');
+                statsSec.classList.add('hidden');
+                statsSec.classList.remove('flex');
+
+                settingsBtn.className = "py-2.5 px-4 rounded-xl bg-white text-pink-600 font-medium text-xs sm:text-sm shadow-sm transition-all flex items-center justify-center gap-1.5";
+                statsBtn.className = "py-2.5 px-4 rounded-xl text-slate-500 hover:text-slate-700 font-medium text-xs sm:text-sm transition-all flex items-center justify-center gap-1.5";
+            }
+        };
+
+        window.saveAdminSettings = async function () {
+            const saveBtn = document.getElementById('saveAdminSettingsBtn');
+            const saveText = document.getElementById('saveAdminSettingsText');
+
+            const recipient = document.getElementById('adminInputRecipient').value.trim() || defaultConfigData.recipient;
+            const message = document.getElementById('adminInputMessage').value.trim() || defaultConfigData.message;
+            const sender = document.getElementById('adminInputSender').value.trim() || defaultConfigData.sender;
+            const adminPin = document.getElementById('adminInputPin').value.trim() || "zuluzambalu";
+
+            saveBtn.disabled = true;
+            saveBtn.classList.add('opacity-75', 'cursor-wait');
+            saveText.textContent = "กำลังบันทึก...";
+
+            currentState.recipient = recipient;
+            currentState.message = message;
+            currentState.sender = sender;
+            currentState.adminPin = adminPin;
+            hasUrlOverride = false;
+            isEditingSettings = false;
+
+            persistToLocalFallback(currentState);
+            applyStateToUI(true);
+
+            try {
+                const updatedUrl = new URL(window.location.href);
+                updatedUrl.searchParams.delete('admin');
+                updatedUrl.searchParams.set('to', recipient);
+                updatedUrl.searchParams.set('msg', message);
+                updatedUrl.searchParams.set('from', sender);
+                window.history.replaceState({}, '', updatedUrl.toString());
+            } catch (urlErr) {}
+
+            try {
+                if (db) {
+                    if (authReadyPromise) await authReadyPromise;
+                    if (!currentUser && auth) {
+                        const cred = await signInAnonymously(auth);
+                        currentUser = cred.user;
+                    }
+                    if (currentUser) {
+                        const cardDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'miss_you_state', 'main_card');
+                        await setDoc(cardDocRef, {
+                            recipient,
+                            message,
+                            sender,
+                            adminPin,
+                            updatedAtMs: Date.now()
+                        }, { merge: true });
+                        showToast("บันทึกข้อมูลเรียบร้อยแล้ว! ✨");
+                    } else {
+                        showToast("บันทึกข้อความในเครื่องเรียบร้อยแล้ว ✨");
+                    }
+                } else {
+                    showToast("บันทึกข้อความเรียบร้อยแล้ว ✨");
+                }
+            } catch (e) {
+                console.error("Save settings error:", e);
+                showToast("บันทึกข้อความในเครื่องแล้ว (แนะนำใช้ปุ่มคัดลอกลิงก์พร้อมข้อความเพื่อส่ง) 💌");
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.classList.remove('opacity-75', 'cursor-wait');
+                saveText.textContent = "บันทึกการตั้งค่า";
+            }
+        };
+
+        let resetConfirmTimeout = null;
+        window.confirmResetStats = async function () {
+            const btn = document.getElementById('resetStatsBtn');
+            if (btn.dataset.armed !== 'true') {
+                btn.dataset.armed = 'true';
+                btn.textContent = "กดอีกครั้งเพื่อยืนยัน";
+                btn.classList.add('bg-rose-500', 'text-white');
+                resetConfirmTimeout = setTimeout(() => {
+                    btn.dataset.armed = 'false';
+                    btn.textContent = "รีเซ็ตสถิติ";
+                    btn.classList.remove('bg-rose-500', 'text-white');
+                }, 3000);
+                return;
+            }
+
+            clearTimeout(resetConfirmTimeout);
+            btn.dataset.armed = 'false';
+            btn.textContent = "รีเซ็ตสถิติ";
+            btn.classList.remove('bg-rose-500', 'text-white');
+
+            currentState.missClicks = 0;
+            currentState.envelopeOpens = 0;
+            currentState.cardReads = 0;
+            currentState.lastActiveText = "รีเซ็ตเมื่อสักครู่";
+            currentState.lastActionText = "รอคนพิเศษเปิดอ่าน...";
+            persistToLocalFallback(currentState);
+            applyStateToUI();
+
+            if (db && currentUser) {
+                const cardDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'miss_you_state', 'main_card');
+                await setDoc(cardDocRef, {
+                    missClicks: 0,
+                    envelopeOpens: 0,
+                    cardReads: 0,
+                    lastActiveText: "รีเซ็ตเมื่อสักครู่",
+                    lastActionText: "รอคนพิเศษเปิดอ่าน..."
+                }, { merge: true });
+            }
+            showToast("รีเซ็ตตัวเลขสถิติเรียบร้อยแล้ว");
+        };
+
+        window.copyFrontLink = function () {
+            const recipientInput = document.getElementById('adminInputRecipient');
+            const messageInput = document.getElementById('adminInputMessage');
+            const senderInput = document.getElementById('adminInputSender');
+
+            const toVal = (recipientInput && recipientInput.value.trim()) || currentState.recipient;
+            const msgVal = (messageInput && messageInput.value.trim()) || currentState.message;
+            const fromVal = (senderInput && senderInput.value.trim()) || currentState.sender;
+
+            const shareUrl = new URL(window.location.href.split('?')[0]);
+            shareUrl.searchParams.set('to', toVal);
+            shareUrl.searchParams.set('msg', msgVal);
+            shareUrl.searchParams.set('from', fromVal);
+
+            const finalShareString = shareUrl.toString();
+            const tempInput = document.createElement('textarea');
+            tempInput.value = finalShareString;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            try {
+                document.execCommand('copy');
+                showToast("คัดลอกลิงก์พร้อมข้อความแล้ว! ส่งให้เขาได้เลย 💌");
+            } catch (err) {
+                showToast("คัดลอกลิงก์จากแถบด้านบนได้เลยครับ");
+            }
+            document.body.removeChild(tempInput);
+        };
+
+        function showToast(message) {
+            const toast = document.getElementById('toastNotification');
+            document.getElementById('toastText').textContent = message;
+            toast.classList.remove('opacity-0', 'translate-y-4');
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-4');
+            }, 3000);
+        }
+
+        // ==========================================
+        // 5. ระบบเสียงกล่องดนตรี (Web Audio API)
+        // ==========================================
+        let audioCtx = null;
+        let isMusicPlaying = false;
+        let melodyInterval = null;
+        let noteStep = 0;
+
+        const musicBoxMelody = [
+            { freq: 523.25, dur: 0.6 }, { freq: 659.25, dur: 0.6 }, { freq: 783.99, dur: 0.6 }, { freq: 987.77, dur: 1.0 },
+            { freq: 880.00, dur: 0.6 }, { freq: 783.99, dur: 0.6 }, { freq: 659.25, dur: 1.0 }, { freq: 587.33, dur: 0.6 },
+            { freq: 698.46, dur: 0.6 }, { freq: 880.00, dur: 0.6 }, { freq: 783.99, dur: 1.0 }, { freq: 659.25, dur: 0.6 },
+            { freq: 587.33, dur: 0.6 }, { freq: 523.25, dur: 1.2 }
+        ];
+
+        function initAudioContext() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContextClass();
+            }
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function playMusicBoxNote(freq, duration = 0.8) {
+            if (!audioCtx) return;
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const overtone = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            const overtoneGain = audioCtx.createGain();
+
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now);
+            overtone.type = 'triangle';
+            overtone.frequency.setValueAtTime(freq * 2, now);
+
+            gainNode.gain.setValueAtTime(0.001, now);
+            gainNode.gain.exponentialRampToValueAtTime(0.08, now + 0.03);
+            gainNode.gain.exponentialRampToValueAtTime(0.0001, now + duration * 1.6);
+
+            overtoneGain.gain.setValueAtTime(0.001, now);
+            overtoneGain.gain.exponentialRampToValueAtTime(0.015, now + 0.02);
+            overtoneGain.gain.exponentialRampToValueAtTime(0.0001, now + duration * 0.7);
+
+            osc.connect(gainNode);
+            overtone.connect(overtoneGain);
+            gainNode.connect(audioCtx.destination);
+            overtoneGain.connect(audioCtx.destination);
+
+            osc.start(now);
+            overtone.start(now);
+            osc.stop(now + duration * 1.7);
+            overtone.stop(now + duration * 0.8);
+        }
+
+        function playChimeNote(freq = 783.99) {
+            try {
+                initAudioContext();
+                playMusicBoxNote(freq, 0.5);
+            } catch (e) {}
+        }
+
+        function startMusicBox() {
+            try {
+                initAudioContext();
+                if (isMusicPlaying) return;
+                isMusicPlaying = true;
+                updateMusicUI();
+
+                const playNext = () => {
+                    if (!isMusicPlaying) return;
+                    const note = musicBoxMelody[noteStep % musicBoxMelody.length];
+                    playMusicBoxNote(note.freq, note.dur);
+                    noteStep++;
+                    melodyInterval = setTimeout(playNext, note.dur * 850);
+                };
+                playNext();
+            } catch (e) {}
+        }
+
+        function stopMusicBox() {
+            isMusicPlaying = false;
+            clearTimeout(melodyInterval);
+            updateMusicUI();
+        }
+
+        window.toggleMusic = function () {
+            if (isMusicPlaying) stopMusicBox();
+            else startMusicBox();
+        };
+
+        function updateMusicUI() {
+            const label = document.getElementById('musicLabel');
+            const ping = document.getElementById('musicPing');
+            const dot = document.getElementById('musicDot');
+
+            if (isMusicPlaying) {
+                label.textContent = "กำลังเล่นเพลง...";
+                ping.classList.remove('hidden');
+                dot.classList.remove('bg-slate-300');
+                dot.classList.add('bg-pink-500');
+            } else {
+                label.textContent = "เปิดเพลงคลอ";
+                ping.classList.add('hidden');
+                dot.classList.remove('bg-pink-500');
+                dot.classList.add('bg-slate-300');
+            }
+        }
+
+        // ==========================================
+        // 6. แอนิเมชัน Canvas: ดาวตก & พลุหัวใจ
+        // ==========================================
+        const canvas = document.getElementById('particleCanvas');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+        let ambientParticles = [];
+        let burstParticles = [];
+        let shootingStars = [];
+
+        function resizeCanvas() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        function initAmbientParticles() {
+            ambientParticles = [];
+            const count = Math.min(35, Math.floor((width * height) / 22000));
+            for (let i = 0; i < count; i++) {
+                ambientParticles.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    size: Math.random() * 6 + 4,
+                    speedY: -(Math.random() * 0.4 + 0.15),
+                    speedX: (Math.random() - 0.5) * 0.3,
+                    opacity: Math.random() * 0.5 + 0.2,
+                    type: Math.random() > 0.45 ? 'heart' : 'star',
+                    phase: Math.random() * Math.PI * 2
+                });
+            }
+        }
+
+        function spawnBurst(x, y, amount = 12) {
+            const colors = ['#ec4899', '#f43f5e', '#a855f7', '#fb7185', '#f472b6'];
+            for (let i = 0; i < amount; i++) {
+                const angle = (Math.PI * 2 * i) / amount + (Math.random() - 0.5) * 0.5;
+                const speed = Math.random() * 4.5 + 2;
+                burstParticles.push({
+                    x: x,
+                    y: y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 2.5,
+                    size: Math.random() * 8 + 7,
+                    alpha: 1,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    type: Math.random() > 0.3 ? 'heart' : 'star'
+                });
+            }
+        }
+
+        function drawHeart(ctx, x, y, size, color, alpha) {
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, alpha);
+            ctx.translate(x, y);
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            const topCurveHeight = size * 0.3;
+            ctx.moveTo(0, topCurveHeight);
+            ctx.bezierCurveTo(0, 0, -size / 2, 0, -size / 2, topCurveHeight);
+            ctx.bezierCurveTo(-size / 2, (size + topCurveHeight) / 2, 0, (size + topCurveHeight) / 1.4, 0, size);
+            ctx.bezierCurveTo(0, (size + topCurveHeight) / 1.4, size / 2, (size + topCurveHeight) / 2, size / 2, topCurveHeight);
+            ctx.bezierCurveTo(size / 2, 0, 0, 0, 0, topCurveHeight);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function drawSparkle(ctx, x, y, size, color, alpha) {
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, alpha);
+            ctx.translate(x, y);
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(0, -size);
+            ctx.quadraticCurveTo(0, 0, size, 0);
+            ctx.quadraticCurveTo(0, 0, 0, size);
+            ctx.quadraticCurveTo(0, 0, -size, 0);
+            ctx.quadraticCurveTo(0, 0, 0, -size);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, width, height);
+
+            ambientParticles.forEach(p => {
+                p.y += p.speedY;
+                p.x += p.speedX + Math.sin(p.phase) * 0.15;
+                p.phase += 0.02;
+
+                if (p.y < -20) {
+                    p.y = height + 20;
+                    p.x = Math.random() * width;
+                }
+
+                const twinkle = p.opacity * (0.7 + 0.3 * Math.sin(p.phase * 1.5));
+                if (p.type === 'heart') {
+                    drawHeart(ctx, p.x, p.y, p.size, 'rgba(244, 114, 182, 0.6)', twinkle);
+                } else {
+                    drawSparkle(ctx, p.x, p.y, p.size * 0.8, 'rgba(255, 255, 255, 0.9)', twinkle);
+                }
+            });
+
+            if (Math.random() < 0.008 && shootingStars.length < 2) {
+                shootingStars.push({
+                    x: Math.random() * width * 0.8,
+                    y: Math.random() * height * 0.3,
+                    len: Math.random() * 60 + 40,
+                    speed: Math.random() * 6 + 6,
+                    alpha: 1
+                });
+            }
+
+            for (let i = shootingStars.length - 1; i >= 0; i--) {
+                const s = shootingStars[i];
+                s.x += s.speed;
+                s.y += s.speed * 0.55;
+                s.alpha -= 0.02;
+
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, s.alpha);
+                const grad = ctx.createLinearGradient(s.x, s.y, s.x - s.len, s.y - s.len * 0.55);
+                grad.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+                grad.addColorStop(1, 'rgba(244, 114, 182, 0)');
+                ctx.strokeStyle = grad;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(s.x, s.y);
+                ctx.lineTo(s.x - s.len, s.y - s.len * 0.55);
+                ctx.stroke();
+                ctx.restore();
+
+                if (s.alpha <= 0) shootingStars.splice(i, 1);
+            }
+
+            for (let i = burstParticles.length - 1; i >= 0; i--) {
+                const b = burstParticles[i];
+                b.x += b.vx;
+                b.y += b.vy;
+                b.vy += 0.08;
+                b.alpha -= 0.018;
+
+                if (b.type === 'heart') {
+                    drawHeart(ctx, b.x, b.y, b.size, b.color, b.alpha);
+                } else {
+                    drawSparkle(ctx, b.x, b.y, b.size * 0.7, b.color, b.alpha);
+                }
+
+                if (b.alpha <= 0) burstParticles.splice(i, 1);
+            }
+
+            requestAnimationFrame(animateParticles);
+        }
+
+        document.addEventListener('pointerdown', (e) => {
+            if (e.target.closest('button') || e.target.closest('input') || e.target.closest('textarea')) return;
+            spawnBurst(e.clientX, e.clientY, 5);
+        });
+
+        // เริ่มต้นทำงานเมื่อโหลดหน้าเว็บเสร็จ
+        window.onload = function () {
+            lucide.createIcons();
+            resizeCanvas();
+            initAmbientParticles();
+            animateParticles();
+            initFirebase();
+
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('admin') === '1') {
+                openAdminGate();
+            }
+        };
+    </script>
+</body>
+</html>
